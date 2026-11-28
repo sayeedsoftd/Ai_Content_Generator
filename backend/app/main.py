@@ -123,6 +123,27 @@ def ensure_database_schema(db_engine):
                     db.commit()
                     logger.info(f"Default Admin account verified and synchronized: {admin_email}")
 
+            # 1b. Seed Demo Creator user (for frontend 'Fill Demo Credentials' button)
+            demo_email = "creator@omnigen.ai"
+            demo_user = db.query(User).filter(User.email == demo_email).first()
+            if not demo_user:
+                demo_account = User(
+                    name="Demo Creator",
+                    email=demo_email,
+                    password_hash=get_password_hash("DemoPass123!"),
+                    role="user",
+                    status="active",
+                    tier="pro",
+                    credits=150,
+                    is_active=True,
+                    default_language="English",
+                    default_tone="Professional",
+                    theme_preference="dark"
+                )
+                db.add(demo_account)
+                db.commit()
+                logger.info(f"Demo account seeded: {demo_email}")
+
             # 2. Seed content_templates if empty or incomplete
             existing_count = db.query(ContentTemplate).count()
             if existing_count < len(PRESET_TEMPLATES):
@@ -300,6 +321,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS if isinstance(settings.ALLOWED_ORIGINS, list) else ["*"],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

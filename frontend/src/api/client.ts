@@ -2,6 +2,13 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
+if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && API_BASE_URL.includes('localhost')) {
+  console.warn(
+    '[OmniGen AI] VITE_API_BASE_URL is currently pointing to localhost in production. ' +
+    'Please set VITE_API_BASE_URL in your Vercel project environment variables and redeploy.'
+  );
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {

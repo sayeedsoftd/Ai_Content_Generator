@@ -76,9 +76,13 @@ export const LoginPage: React.FC = () => {
       const loggedInUser = await login({ email: email.trim(), password });
       handleRedirect(loggedInUser);
     } catch (err: any) {
-      setServerError(
-        err.response?.data?.detail || 'Invalid email or password. Please verify your credentials.'
-      );
+      if (err.response?.data?.detail) {
+        setServerError(err.response.data.detail);
+      } else if (err.code === 'ERR_NETWORK' || err.message === 'Network Error' || !err.response) {
+        setServerError('Cannot connect to backend server. Please verify backend URL and CORS settings.');
+      } else {
+        setServerError(err.response?.data?.message || err.message || 'Login failed. Please try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }
