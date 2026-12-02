@@ -127,3 +127,20 @@ class GeminiServiceUnavailableError(GeminiAIException):
             status_code=503,
             retry_after=retry_after
         )
+
+
+class GeminiLocationUnsupportedError(GeminiAIException):
+    """Raised when Google Gemini API blocks requests from the server's cloud region (HTTP 400 FAILED_PRECONDITION)."""
+    def __init__(
+        self,
+        message: str = (
+            "Google Gemini API rejected this request because the backend server's region/IP is not supported "
+            "for Free Tier usage. Deploy the backend in a supported US region (e.g., Oregon or Ohio on Render) "
+            "or configure GEMINI_BASE_URL with a supported API gateway."
+        )
+    ):
+        super().__init__(
+            message=message,
+            error_code="GEMINI_LOCATION_UNSUPPORTED",
+            status_code=400
+        )

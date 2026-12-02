@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     
     # Gemini AI
     GEMINI_API_KEY: str = ""
+    GEMINI_BASE_URL: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_FALLBACK_MODEL: str = "gemini-3.5-flash"
     GEMINI_MAX_RETRIES: int = 3

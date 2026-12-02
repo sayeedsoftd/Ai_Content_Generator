@@ -28,6 +28,7 @@ from app.core.exceptions import (
     GeminiInvalidInputError,
     GeminiTimeoutError,
     GeminiServiceUnavailableError,
+    GeminiLocationUnsupportedError,
 )
 from app.services.prompt_templates import get_prompt_for_feature
 
@@ -78,7 +79,12 @@ class GeminiAIService:
             # Modern official google-genai SDK
             try:
                 from google import genai
-                self._client = genai.Client(api_key=api_key)
+                client_kwargs: Dict[str, Any] = {"api_key": api_key}
+                base_url = (settings.GEMINI_BASE_URL or "").strip()
+                if base_url:
+                    client_kwargs["http_options"] = {"base_url": base_url}
+                    logger.info(f"Using custom Gemini base_url: {base_url}")
+                self._client = genai.Client(**client_kwargs)
                 self._use_new_sdk = True
                 self._is_configured = True
                 self._active_model = settings.GEMINI_MODEL
@@ -396,6 +402,18 @@ class GeminiAIService:
             return GeminiRateLimitError(
                 message=f"Gemini API rate limit exceeded. Please retry in {int(wait_sec)} seconds." if match else "Gemini API rate limit exceeded. Please wait a moment and try again.",
                 retry_after=wait_sec
+            )
+
+        if "user location is not supported" in err_str or "location is not supported" in err_str or "failed_precondition" in err_str:
+            logger.error(f"Gemini Location/Precondition Error: {exc}")
+            if settings.APP_ENV.lower() == "development" or settings.APP_DEBUG:
+                return GeminiLocationUnsupportedError(
+                    "Gemini API rejected the request: Server location is not supported (400 FAILED_PRECONDITION). "
+                    "If hosted on Render in Frankfurt/EU or Singapore, redeploy the backend in Oregon (US West) or Ohio (US East), "
+                    "or set GEMINI_BASE_URL to a supported gateway."
+                )
+            return GeminiLocationUnsupportedError(
+                "AI service is currently unavailable from this server region. Please contact the administrator to host the backend in a supported region (e.g., US Oregon/Ohio)."
             )
 
         if code in [401, 403] or "unauthenticated" in err_str or "api_key_invalid" in err_str or "permission_denied" in err_str or "api key not valid" in err_str:
